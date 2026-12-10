@@ -1,0 +1,37 @@
+name: Extract uploaded ZIP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'manopatas-play-app-android.zip'
+      - '.github/workflows/extract.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract ZIP and commit contents
+        run: |
+          if [ ! -f manopatas-play-app-android.zip ]; then
+            echo "No ZIP found, nothing to do."
+            exit 0
+          fi
+          mkdir -p /tmp/extracted
+          unzip -o manopatas-play-app-android.zip -d /tmp/extracted
+          if [ "$(find /tmp/extracted -mindepth 1 -maxdepth 1 -type d | wc -l)" = "1" ] && [ "$(find /tmp/extracted -mindepth 1 -maxdepth 1 | wc -l)" = "1" ]; then
+            cp -r /tmp/extracted/*/ .
+          else
+            cp -r /tmp/extracted/. .
+          fi
+          rm -f manopatas-play-app-android.zip
+          rm -f .github/workflows/extract.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract manopatas-play-app-android.zip" || echo "Nothing to commit"
+          git push
